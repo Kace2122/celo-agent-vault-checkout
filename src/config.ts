@@ -13,15 +13,16 @@ export const CHAIN_ID = 42220;
 export const NETWORK_V2 = "eip155:42220" as const; // CAIP-2 id used by x402 v2
 export const NETWORK_V1 = "celo" as const; // legacy network name used by x402 v1
 
-// ERC-8021 attribution code for this entry — REPLACE with the code Loops
-// issues at enrollment (format: celo_<16 hex chars>). Applied to direct
-// viem transactions via @celo/attribution-tags withAttribution (see
-// src/register8004.ts). x402 settlements cannot carry the tag; for those, the
-// payout/PayTo wallet is registered at Loops sign-up instead.
-export const ATTRIBUTION_CODE = "celo_TBD_REPLACE_AFTER_ENROLLMENT";
+// ERC-8021 attribution code for this entry — issued by Loops at enrollment
+// (format: celo_<12 hex chars>; CapAgent's issued code was also 12 chars).
+// Applied to direct viem transactions via @celo/attribution-tags
+// withAttribution (see src/register8004.ts). x402 settlements cannot carry
+// the tag; for those, the payout/PayTo wallet is registered at Loops sign-up
+// instead.
+export const ATTRIBUTION_CODE = "celo_ff55de7ba8c5";
 
 export function assertAttributionCode(): void {
-  if (!/^celo_[0-9a-f]{16}$/.test(ATTRIBUTION_CODE)) {
+  if (!/^celo_[0-9a-f]{12,16}$/.test(ATTRIBUTION_CODE)) {
     throw new Error(
       "ATTRIBUTION_CODE is still a placeholder — finish Loops enrollment, set the issued code in src/config.ts, and only then send a mainnet transaction.",
     );
