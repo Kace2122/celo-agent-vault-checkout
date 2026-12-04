@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BountyScout — Celo x Loops House, Track 2 (Agent Vault)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1a1a1a; }
+  h1 { font-size: 1.9rem; margin-bottom: .2rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+  .tag { display: inline-block; background: #35d07f; color: #06281a; font-weight: 700; border-radius: 999px; padding: .15rem .7rem; font-size: .85rem; }
+  code { background: #f2f2f2; padding: .1rem .35rem; border-radius: 4px; font-size: .9em; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ddd; padding: .45rem .6rem; text-align: left; font-size: .95rem; }
+  th { background: #f6f6f6; }
+  .note { background: #fff8e1; border-left: 4px solid #fbcc5c; padding: .7rem .9rem; margin: 1rem 0; }
+  footer { margin-top: 2.5rem; color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>BountyScout</h1>
+<p><span class="tag">Celo &times; Loops House — Track 2: Agent Vault</span></p>
+<p><strong>BountyScout</strong> is a budget-capped scouting agent on Celo mainnet. It signs in to regular
+websites through Agent Vault (the agent only ever handles mock tokens — the owner's real
+credentials never reach it) and pays per-request in USD&#8376; over Celo x402 for the search
+services its owner's weekly scan needs, under a budget policy enforced in code
+(per-call cap $0.01, daily cap $0.10).</p>
+<p><strong>Named user:</strong> kace (@KaceKatia) — an independent bug-bounty hunter who only enters
+programs that are free to join, pay at least $10, and never demand KYC or a passport before
+payment. Every week he needs the same scan: which new bug bounties and free hackathons opened,
+with sources. BountyScout does it end-to-end and hands him a finished, source-linked brief.</p>
+
+<h2>What it did — live on Celo mainnet</h2>
+<table>
+<tr><th>Step</th><th>Proof</th></tr>
+<tr><td>ERC-8004 registration</td><td>Agent ID <strong>10248</strong> — <a href="https://8004scan.io/agents/celo/10248">8004scan.io/agents/celo/10248</a><br>
+Tx <code>0x0022650150e577e4f29f974bc86135731fe0d709c2dfd8397b3b2d5a281a3c6d</code> (<a href="https://celoscan.io/tx/0x0022650150e577e4f29f974bc86135731fe0d709c2dfd8397b3b2d5a281a3c6d">CeloScan</a>, block 84497242, attribution tag <code>celo_ff55de7ba8c5</code> attached)</td></tr>
+<tr><td>Agent wallet</td><td><code>0x3d91C1f150F58c0e94C6A403335881775F8a09F9</code> — funded only with hackathon faucet funds (0.25 CELO + 0.10 USD&#8376;)</td></tr>
+<tr><td>Faucet claims</td><td>CELO 0.25 — <a href="https://celoscan.io/tx/0x5b8d8b3ebf030d59a881766b9f93f1ad932e30eeb4adacef5cbdb9d397e2ceaf">tx</a> (block 84497043)<br>
+USD&#8376; 0.10 — <a href="https://celoscan.io/tx/0xa12baef8d086af3b029d14bd129bf599c7599770593e248251d3f5b545e04926">tx</a> (block 84497053)</td></tr>
+<tr><td>Weekly scan (4 x402 searches)</td><td><a href="https://github.com/Kace2122/celo-agent-vault-checkout/blob/main/output/brief.md">output/brief.md</a> — the finished brief, with per-call settlement txs in <a href="https://github.com/Kace2122/celo-agent-vault-checkout/tree/main/output">output/</a></td></tr>
+<tr><td>Agent Vault sign-in leg</td><td>Vault account + scoped API key ("No cards · 1 login") set up; demo login saved. Sign-in run evidence: <a href="https://github.com/Kace2122/celo-agent-vault-checkout/blob/main/output/vault-evidence.json">output/vault-evidence.json</a></td></tr>
+</table>
+
+<h2>How it works</h2>
+<ol>
+<li><strong>Sign in</strong> — <code>npm run vault</code>: the agent signs in to a regular website through Agent Vault's proxy, which substitutes the saved login at fill time. The agent only ever sees mock tokens (<code>av_login_*</code>).</li>
+<li><strong>Scan</strong> — <code>npm run job</code>: the agent buys four searches from the buy gateway (X + Reddit: new bug bounties, free hackathons), each paid in USD&#8376; over Celo x402, inside the code-enforced budget. Every settled payment is written to a persistent daily ledger before the next one is attempted.</li>
+<li><strong>Brief</strong> — the four searches are compiled into a finished, source-linked brief for the owner. A program mentioned in a post still needs its fee, minimum reward, payout rail, and KYC timing verified live before it is hunted — the brief says so itself.</li>
+</ol>
+
+<div class="note"><strong>Honest notes.</strong> This is a minimal finished entry: 4 searches, one brief, one
+real user with a real weekly job. The Agent Vault sign-in leg runs from the project's
+Codespace (the VM's egress cannot reach the vault proxy's browser); the x402 scan and the
+ERC-8004 registration both ran live on Celo mainnet from this repo. Total spent so far:
+$0.00 of real money — the wallet only ever held hackathon faucet funds.</div>
+
+<h2>Links</h2>
+<ul>
+<li>Source: <a href="https://github.com/Kace2122/celo-agent-vault-checkout">github.com/Kace2122/celo-agent-vault-checkout</a></li>
+<li>Agent registration: <a href="https://raw.githubusercontent.com/Kace2122/celo-agent-vault-checkout/main/agent-registration.json">agent-registration.json</a></li>
+<li>Evidence: <a href="https://github.com/Kace2122/celo-agent-vault-checkout/blob/main/docs/EVIDENCE.md">docs/EVIDENCE.md</a></li>
+<li>Event: <a href="https://www.loops.house/agents-open-for-business">Celo x Loops House — Agents Open for Business</a></li>
+</ul>
+
+<footer>Built for the Celo x Loops House hackathon, Track 2 (Agent Vault: Online &amp; Onchain Checkouts). MIT licensed; CapAgent (MIT) credited in the repo for the reference implementation.</footer>
+</body>
+</html>

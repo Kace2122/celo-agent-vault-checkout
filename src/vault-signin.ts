@@ -7,24 +7,31 @@
 // (optional dependency, installed from the vendor tarball
 // https://app.agentvault.io/sdk/agentvault-playwright.tgz).
 //
-// Demo target: Figma (https://www.figma.com/). The owner saved ONE Figma
-// login in the vault and scoped the API key to that login only
-// ("No cards · 1 login"). Figma is the proven target for this flow: the
-// same leg was run end-to-end by the CapAgent entry in this hackathon.
+// Target is configured by env so the leg follows whichever login the owner
+// actually saved. Defaults are the public demo login the owner saved for
+// this entry (https://the-internet.herokuapp.com/login, tomsmith /
+// SuperSecretPassword! — a public demo account, no real user account). The
+// Figma target CapAgent proved can be selected by setting the VAULT_*
+// env vars to the Figma values (see below).
 //
-// Flow follows the Agent Vault recipe registry's Figma sign-in spec
-// (GET /v1/recipes?url=...figma.com/login): email + password on one page,
-// submit with Enter, then open figma.com/files (a new account first lands
-// in an onboarding dialog) and treat the recipe's signed-in marker —
-// a button containing "See what" (the plan card on the files page) —
-// as proof of the signed-in state. observe() is recorded alongside; its
-// generic heuristics do not classify Figma's app shell.
+// Figma values (for reference):
+//   VAULT_TARGET_URL=https://www.figma.com/
+//   VAULT_LOGIN_URL=https://www.figma.com/login
+//   VAULT_USER_SELECTOR=input[type="email"]
+//   VAULT_PASS_SELECTOR=input[type="password"]
+//   VAULT_SUBMIT=Enter (press Enter in the password field)
+//   VAULT_POST_LOGIN_URL=https://www.figma.com/files
+//   VAULT_MARKER=button:has-text("See what")
 import { chromium, tokensForUrl } from "@agentvault/playwright";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 
-const TARGET = process.env.VAULT_TARGET_URL ?? "https://www.figma.com/";
-const LOGIN_URL = "https://www.figma.com/login";
-const SIGNED_IN_MARKER = 'button:has-text("See what")';
+const TARGET = process.env.VAULT_TARGET_URL ?? "https://the-internet.herokuapp.com/login";
+const LOGIN_URL = process.env.VAULT_LOGIN_URL ?? "https://the-internet.herokuapp.com/login";
+const USER_SELECTOR = process.env.VAULT_USER_SELECTOR ?? "#username";
+const PASS_SELECTOR = process.env.VAULT_PASS_SELECTOR ?? "#password";
+const SUBMIT_SELECTOR = process.env.VAULT_SUBMIT_SELECTOR ?? 'button[type="submit"]';
+const POST_LOGIN_URL = process.env.VAULT_POST_LOGIN_URL ?? "https://the-internet.herokuapp.com/secure";
+const SIGNED_IN_MARKER = process.env.VAULT_MARKER ?? 'text=You logged into a secure area!';
 
 async function main() {
   const { logins } = await tokensForUrl(TARGET);
@@ -35,21 +42,19 @@ async function main() {
   const browser = await chromium.launch(); // one proxy session = one signed-in browser
   const page = await browser.newPage();
   await page.goto(LOGIN_URL, { waitUntil: "commit" });
-  // Figma's goto can exceed 45 s at domcontentloaded although the document
-  // committed (recipe gotcha): wait for the field instead of re-navigating.
-  await page.waitForSelector('input[type="email"]', { timeout: 60_000 });
+  await page.waitForSelector(USER_SELECTOR, { timeout: 60_000 });
 
   // We fill the MOCK tokens; the vault proxy substitutes the real
-  // credentials before they reach Figma.
-  await page.fill('input[type="email"]', login.tokens.username);
-  await page.fill('input[type="password"]', login.tokens.password);
-  await page.press('input[type="password"]', "Enter");
-  await new Promise((r) => setTimeout(r, 8_000));
+  // credentials before they reach the target site.
+  await page.fill(USER_SELECTOR, login.tokens.username);
+  await page.fill(PASS_SELECTOR, login.tokens.password);
+  await page.click(SUBMIT_SELECTOR);
+  await new Promise((r) => setTimeout(r, 5_000));
 
-  await page.goto("https://www.figma.com/files", { waitUntil: "commit" });
+  await page.goto(POST_LOGIN_URL, { waitUntil: "commit" });
   let signedIn = true;
   try {
-    await page.waitForSelector(SIGNED_IN_MARKER, { timeout: 90_000 });
+    await page.waitForSelector(SIGNED_IN_MARKER, { timeout: 60_000 });
   } catch {
     signedIn = false;
   }
@@ -64,6 +69,7 @@ async function main() {
     credentialsHandledByAgent: "mock tokens only (av_login_*); real credentials substituted by the Agent Vault proxy",
     at: new Date().toISOString(),
   };
+  mkdirSync("output", { recursive: true });
   writeFileSync("output/vault-evidence.json", JSON.stringify(evidence, null, 2) + "\n");
   console.log("VAULT SIGN-IN", signedIn ? "OK" : "NOT CONFIRMED");
   await browser.close();
