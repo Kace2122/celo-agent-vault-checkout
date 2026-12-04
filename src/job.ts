@@ -35,7 +35,7 @@
 import { createPublicClient, http, parseAbi, formatUnits, type PublicClient, type Transport } from "viem";
 import { celo } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { wrapFetchWithPayment, x402Client, type PaymentRequirements } from "@x402/fetch";
 import { ExactEvmScheme, toClientEvmSigner } from "@x402/evm";
 import {
@@ -53,7 +53,10 @@ import { assertWithinBudget, recordSpend, remainingToday } from "./budget.js";
 const OUT = new URL("../output/brief.md", import.meta.url).pathname;
 const GATEWAY = "https://gateway.usebuy.ai/v1";
 const MAX_ATTEMPTS = 3;
-const REQUEST_TIMEOUT_MS = 75_000;
+// 180 s: the free 402 probe alone took 44.8 s through this VM's egress, and
+// a paid round trip needs 402 + facilitator + retry — 75 s was too tight
+// (search 1 failed 3x without ever throwing, i.e. fast non-200 responses).
+const REQUEST_TIMEOUT_MS = 180_000;
 
 // The four searches that make up the weekly scan. Each costs $0.005 on the
 // buy gateway (verified live against the gateway's 402 response).
@@ -73,7 +76,7 @@ function amountOf(r: PaymentRequirements): bigint {
   return BigInt(raw ?? "0");
 }
 
-function buildPayingFetch(account: ReturnType<typeof privateKeyToAccount>) {
+export function buildPayingFetch(account: ReturnType<typeof privateKeyToAccount>) {
   const transport = http(RPC_URL, { retryCount: 5, retryDelay: 3000 });
   const publicClient = createPublicClient({ chain: celo, transport });
   const signer = toClientEvmSigner(account, publicClient);
@@ -85,23 +88,27 @@ function buildPayingFetch(account: ReturnType<typeof privateKeyToAccount>) {
   client.register(NETWORK_V2, scheme);
   client.registerV1(NETWORK_V1, scheme);
 
-  // Layer 1 — the library's own spend controls: per-payment ceiling, and the
-  // two Celo dollar stablecoins explicitly opted in with atomic caps.
+  // Layer 1 — the library's own spend controls: per-payment ceiling, and
+  // the one Celo dollar stablecoin the wallet is actually funded with
+  // (USD₮ from the hackathon faucet) explicitly opted in with an atomic
+  // cap. USDC is deliberately NOT listed: the gateway offers USDC first
+  // in its 402 accepts list, the client takes the first match, and the
+  // wallet holds 0 USDC — so a USDC-first policy fails every payment
+  // silently (402 returned, nothing settled, no error thrown). USD₮-only.
   client.setSpendControls({
     maxAmountPerPayment: "$0.01",
     allowedAssets: [
       { network: NETWORK_V2, asset: USDT_CELO, maxAmountPerPayment: PER_CALL_CAP.toString() },
-      { network: NETWORK_V2, asset: USDC_CELO, maxAmountPerPayment: PER_CALL_CAP.toString() },
     ],
   });
 
-  // Layer 2 — requirement policy: only Celo requirements, only the accepted
-  // stablecoins, only amounts inside the per-call cap are ever selected.
+  // Layer 2 — requirement policy: only Celo requirements, only USD₮ (the
+  // funded asset), only amounts inside the per-call cap are ever selected.
   client.registerPolicy((_version, reqs) =>
     reqs.filter((r) => {
       const network = r.network as string; // v1 uses "celo", v2 uses CAIP-2
       const networkOk = network === NETWORK_V2 || network === NETWORK_V1;
-      const assetOk = ACCEPTED_ASSETS.some((a) => a.toLowerCase() === r.asset.toLowerCase());
+      const assetOk = r.asset.toLowerCase() === USDT_CELO.toLowerCase();
       return networkOk && assetOk && amountOf(r) <= PER_CALL_CAP;
     }),
   );
@@ -177,6 +184,7 @@ async function usdtBalance(pub: PublicClient<Transport, typeof celo>): Promise<b
 }
 
 async function main() {
+  mkdirSync("output", { recursive: true });
   const pk = process.env.AGENT_PRIVATE_KEY as `0x${string}` | undefined;
   if (!pk) throw new Error("AGENT_PRIVATE_KEY not set (agent wallet key, local env only)");
   const account = privateKeyToAccount(pk);
