@@ -41,17 +41,21 @@ being written here. Total real money spent: $0.00.
 
 ## The job run
 
-- [ ] Agent Vault sign-in leg (`npm run vault`): target is the public demo
+- [x] Agent Vault sign-in leg (`npm run vault`): target is the public demo
   login the owner saved (https://the-internet.herokuapp.com/login) — the
   Figma throwaway was not possible (the owner's email already has a Figma
-  account; it was NOT entered into the vault). **Blocked from this VM:**
-  `SelfAgentPayError: goto: net::ERR_SOCKS_CONNECTION_FAILED` on all 3
-  attempts (default proxy egress + `SELF_AGENT_PAY_TUNNEL=1`); the tunnel
-  dials with raw `net.connect` and this VM has no direct TCP. Route
-  forward: run `npm run vault` from the GitHub Codespace (normal
-  internet). The agent handled mock tokens only; the vault proxy
-  substitutes the real credentials. Full record (when it runs):
-  `output/vault-evidence.json`.
+  account; it was NOT entered into the vault). **DONE 2026-12-05 ~11:02 WIB:
+  VAULT SIGN-IN OK**, run in the GitHub Codespace web terminal (the VM's
+  SOCKS egress cannot reach the target; `SelfAgentPayError:
+  net::ERR_SOCKS_CONNECTION_FAILED` on all 3 VM attempts). First Codespace
+  run reported NOT CONFIRMED because the script navigated to /secure a
+  second time and consumed the one-time flash message — the check was the
+  bug, not the sign-in (page observation already said "looks signed in");
+  fixed in commit 15f113c (check the marker before the second navigation)
+  and the re-run printed VAULT SIGN-IN OK with result "signed-in" (proxy
+  session 1cc9b211-fe74-4f13-87fe-376c8922398d). The agent handled mock
+  tokens only; the vault proxy substitutes the real credentials. Full
+  record: `output/vault-evidence.json`.
 - [x] x402 purchases via the buy gateway (the four searches defined in
   `src/job.ts`), run 2026-12-05 ~09:52–10:36 WIB — **2 of 4 settled**:
   - Search 2 "Reddit — bug bounty discussion": SETTLED $0.005 USD₮ —
