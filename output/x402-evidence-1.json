@@ -1,0 +1,7 @@
+{
+  "label": "X — new bug bounty programs",
+  "query": "bug bounty new program launch",
+  "status": 502,
+  "at": "2026-12-05T03:23:07.264Z",
+  "raw": "{\"error\":\"provider_error\",\"providerStatus\":400,\"paymentSettled\":false,\"retryable\":false,\"correlationId\":\"1b2cbe393ef9\"}"
+}

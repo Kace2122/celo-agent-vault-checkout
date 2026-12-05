@@ -1,0 +1,7 @@
+{
+  "label": "X — free crypto hackathons",
+  "query": "crypto hackathon free entry prizes",
+  "status": 502,
+  "at": "2026-12-05T03:34:33.664Z",
+  "raw": "{\"error\":\"provider_error\",\"providerStatus\":400,\"paymentSettled\":false,\"retryable\":false,\"correlationId\":\"56ef4329ca1d\"}"
+}
