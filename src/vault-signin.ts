@@ -51,12 +51,27 @@ async function main() {
   await page.click(SUBMIT_SELECTOR);
   await new Promise((r) => setTimeout(r, 5_000));
 
-  await page.goto(POST_LOGIN_URL, { waitUntil: "commit" });
+  // The login POST redirects to /secure by itself and the flash message
+  // ("You logged into a secure area!") is shown exactly once. Check for it
+  // HERE first: navigating to /secure again reloads the page and consumes
+  // the one-time flash, which made the old check report NOT CONFIRMED even
+  // when the sign-in had succeeded (verified 2026-12-05: two runs, proxy
+  // connected, mock tokens submitted, page observation "looks signed in",
+  // but the marker was gone after the second navigation).
   let signedIn = true;
   try {
-    await page.waitForSelector(SIGNED_IN_MARKER, { timeout: 60_000 });
+    await page.waitForSelector(SIGNED_IN_MARKER, { timeout: 30_000 });
   } catch {
     signedIn = false;
+  }
+  if (!signedIn) {
+    await page.goto(POST_LOGIN_URL, { waitUntil: "commit" });
+    try {
+      await page.waitForSelector(SIGNED_IN_MARKER, { timeout: 60_000 });
+      signedIn = true;
+    } catch {
+      signedIn = false;
+    }
   }
   const obs = await page.observe().catch(() => null);
   const evidence = {
